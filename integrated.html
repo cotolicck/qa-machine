@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>智能体家教系统 - 集成版</title>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', sans-serif;
+            background-color: #f5f7fa;
+        }
+
+        .app-container {
+            display: flex;
+            height: 100vh;
+        }
+
+        /* 侧边栏 */
+        .sidebar {
+            width: 280px;
+            background: white;
+            border-right: 1px solid #e0e0e0;
+            overflow-y: auto;
+            padding: 20px;
+        }
+
+        .sidebar h2 {
+            margin-bottom: 20px;
+            color: #333;
+            font-size: 18px;
+        }
+
+        .chapter-list {
+            list-style: none;
+        }
+
+        .chapter-item {
+            margin-bottom: 8px;
+            padding: 10px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+        }
+
+        .chapter-item:hover {
+            background: #f0f2f5;
+        }
+
+        .chapter-item.completed {
+            background: #e6f7ff;
+            color: #1890ff;
+        }
+
+        .chapter-item input[type="checkbox"] {
+            margin-right: 10px;
+            width: 18px;
+            height: 18px;
+        }
+
+        /* 主内容区 */
+        .main-content {
+            flex: 1;
+            padding: 30px;
+            overflow-y: auto;
+        }
+
+        .content-header {
+            margin-bottom: 30px;
+        }
+
+        .content-header h1 {
+            color: #333;
+            font-size: 24px;
+        }
+
+        /* 答题区域 */
+        .quiz-container {
+            background: white;
+            padding: 25px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .question-item {
+            margin-bottom: 20px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .question-text {
+            font-size: 16px;
+            margin-bottom: 15px;
+            color: #333;
+        }
+
+        .option-item {
+            margin-bottom: 10px;
+            padding: 10px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background 0.3s ease;
+        }
+
+        .option-item:hover {
+            background: #f5f7fa;
+        }
+
+        .option-item.selected {
+            background: #e6f7ff;
+            border: 1px solid #1890ff;
+        }
+
+        /* 按钮 */
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary {
+            background: #1890ff;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #40a9ff;
+        }
+
+        /* 页面切换标签 */
+        .page-tabs {
+            position: absolute;
+            top: 10px;
+            right: 320px;
+            display: flex;
+            gap: 10px;
+            z-index: 10;
+        }
+
+        .tab-btn {
+            padding: 8px 20px;
+            border: none;
+            border-radius: 20px;
+            background: #f5f5f5;
+            color: #666;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .tab-btn:hover {
+            background: #e0e0e0;
+        }
+
+        .tab-btn.active {
+            background: #1890ff;
+            color: white;
+        }
+
+        /* 评分徽章 */
+        .score-badge {
+            float: right;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .score-badge.low {
+            background: #ff4d4f;
+            color: white;
+        }
+
+        .score-badge.medium {
+            background: #faad14;
+            color: white;
+        }
+
+        .score-badge.high {
+            background: #52c41a;
+            color: white;
+        }
+
+        /* 右侧面板 */
+        .right-panel {
+            width: 300px;
+            background: white;
+            border-left: 1px solid #e0e0e0;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .panel-section {
+            margin-bottom: 25px;
+        }
+
+        .panel-section h3 {
+            margin-bottom: 15px;
+            color: #333;
+            font-size: 16px;
+        }
+
+        .score-card {
+            background: #f0f9ff;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+        }
+
+        .score-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        /* 提醒消息 */
+        .reminder-item {
+            background: #fff7e6;
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 10px;
+            border-left: 4px solid #faad14;
+        }
+
+        .reminder-title {
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .reminder-content {
+            font-size: 13px;
+            color: #666;
+        }
+
+        /* 报告区域 */
+        .report-container {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            margin-top: 20px;
+        }
+
+        .report-container h2 {
+            color: #1890ff;
+            margin-bottom: 15px;
+        }
+
+        .report-content {
+            white-space: pre-wrap;
+            font-family: 'Microsoft YaHei', sans-serif;
+            line-height: 1.6;
+        }
+
+        /* 响应式设计 */
+        @media (max-width: 1200px) {
+            .right-panel {
+                width: 250px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .app-container {
+                flex-direction: column;
+            }
+
+            .sidebar, .right-panel {
+                width: 100%;
+                height: auto;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <div class="app-container">
+            <!-- 页面切换标签 -->
+            <div class="page-tabs">
+                <button 
+                    :class="['tab-btn', { active: currentPage === 'chapter' }]" 
+                    @click="switchPage('chapter')"
+                >
+                    <i class="fas fa-book"></i> 章节模式
+                </button>
+                <button 
+                    :class="['tab-btn', { active: currentPage === 'knowledge' }]" 
+                    @click="switchPage('knowledge')"
+                >
+                    <i class="fas fa-lightbulb"></i> 知识点模式
+                </button>
+            </div>
+
+            <!-- 左侧选择区 -->
+            <div class="sidebar">
+                <!-- 章节模式 -->
+                <template v-if="currentPage === 'chapter'">
+                    <h2><i class="fas fa-book"></i> 教材章节</h2>
+                    <p style="font-size: 12px; color: #666; margin-bottom: 10px;">可多选章节，每章4道题</p>
+                    <ul class="chapter-list">
+                        <li 
+                            v-for="chapter in chapters" 
+                            :key="chapter.id"
+                            :class="['chapter-item', { completed: selectedChapters.includes(chapter.id) }]"
+                            @click="toggleChapter(chapter.id)"
+                        >
+                            <input 
+                                type="checkbox" 
+                                :checked="selectedChapters.includes(chapter.id)"
+                                @click.stop="toggleChapter(chapter.id)"
+                            />
+                            {{ chapter.name }}
+                        </li>
+                    </ul>
+                </template>
+
+                <!-- 知识点模式 -->
+                <template v-else>
+                    <h2><i class="fas fa-lightbulb"></i> 知识点</h2>
+                    <p style="font-size: 12px; color: #666; margin-bottom: 10px;">可多选知识点，每知识点4道题</p>
+                    <ul class="chapter-list">
+                        <li 
+                            v-for="kp in knowledgePoints" 
+                            :key="kp.knowledge_point"
+                            :class="['chapter-item', { completed: selectedKnowledgePoints.includes(kp.knowledge_point) }]"
+                            @click="toggleKnowledgePoint(kp.knowledge_point)"
+                        >
+                            <input 
+                                type="checkbox" 
+                                :checked="selectedKnowledgePoints.includes(kp.knowledge_point)"
+                                @click.stop="toggleKnowledgePoint(kp.knowledge_point)"
+                            />
+                            <span>{{ kp.knowledge_point }}</span>
+                            <span class="score-badge" :class="getScoreClass(kp.score)">{{ Math.round(kp.score) }}分</span>
+                        </li>
+                    </ul>
+                </template>
+            </div>
+
+            <!-- 中间答题区 -->
+            <div class="main-content">
+                <div class="content-header">
+                    <h1 v-if="currentPage === 'chapter'">
+                        {{ selectedChapters.length > 0 ? '已选择 ' + selectedChapters.length + ' 个章节' : '请选择章节开始学习' }}
+                    </h1>
+                    <h1 v-else>
+                        {{ selectedKnowledgePoints.length > 0 ? '已选择 ' + selectedKnowledgePoints.length + ' 个知识点' : '请选择知识点开始学习' }}
+                    </h1>
+                    <p v-if="currentPage === 'chapter' && selectedChapters.length > 0" style="font-size: 14px; color: #666; margin-top: 5px;">
+                        选中章节：{{ getSelectedChapterNames() }}
+                    </p>
+                    <p v-else-if="currentPage === 'knowledge' && selectedKnowledgePoints.length > 0" style="font-size: 14px; color: #666; margin-top: 5px;">
+                        选中知识点：{{ selectedKnowledgePoints.join(', ') }}
+                    </p>
+                </div>
+
+                <div v-if="(currentPage === 'chapter' && selectedChapters.length > 0) || (currentPage === 'knowledge' && selectedKnowledgePoints.length > 0)" class="quiz-container">
+                    <div v-if="quizQuestions.length > 0">
+                        <div v-for="(question, index) in quizQuestions" :key="question.id" class="question-item">
+                            <div class="question-text">{{ index + 1 }}. {{ question.text }}</div>
+                            <div 
+                                v-for="(option, optIndex) in question.options" 
+                                :key="optIndex"
+                                :class="['option-item', { selected: selectedAnswers[question.id] === optIndex }]"
+                                @click="selectAnswer(question.id, optIndex)"
+                            >
+                                {{ String.fromCharCode(65 + optIndex) }}. {{ option }}
+                            </div>
+                        </div>
+                        <button class="btn btn-primary" @click="submitQuiz">提交答案</button>
+                        <button class="btn btn-primary" style="margin-left: 10px;" @click="generateReport">生成分析报告</button>
+                    </div>
+                    <div v-else>
+                        <p>暂无题目，请选择章节开始学习</p>
+                        <button class="btn btn-primary" @click="generateQuiz">生成测试题</button>
+                    </div>
+                </div>
+
+                <!-- 报告区域 -->
+                <div v-if="reportContent" class="report-container">
+                    <h2><i class="fas fa-file-alt"></i> 答题分析报告</h2>
+                    <div class="report-content">{{ reportContent }}</div>
+                </div>
+            </div>
+
+            <!-- 右侧面板 -->
+            <div class="right-panel">
+                <div class="panel-section">
+                    <h3><i class="fas fa-chart-line"></i> 知识掌握情况</h3>
+                    <div class="score-card">
+                        <div class="score-item">
+                            <span>平均得分:</span>
+                            <span>{{ averageScore }}%</span>
+                        </div>
+                        <div class="score-item">
+                            <span>已掌握知识点:</span>
+                            <span>{{ masteredKnowledgePoints }}</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="panel-section">
+                    <h3><i class="fas fa-bell"></i> 系统提醒</h3>
+                    <div v-for="reminder in reminders" :key="reminder.id" class="reminder-item">
+                        <div class="reminder-title">{{ reminder.title }}</div>
+                        <div class="reminder-content">{{ reminder.content }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const { createApp } = Vue;
+
+        // DeepSeek API配置
+        const DEEPSEEK_API_KEY = 'sk-9b41342429224b4faff6961800e79698';
+        const DEEPSEEK_API_URL = 'https://api.deepseek.com/v1/chat/completions';
+
+        // API接口封装
+        const generateQuizReport = async (quizData) => {
+            const messages = [
+                {
+                    role: 'system',
+                    content: `你是一位专业的通信原理课程教师，擅长分析学生的答题情况并生成详细的学习报告。
+
+报告格式要求：
+- 开头必须包含：学生姓名和测试章节信息
+- 语言简洁明了，符合中文表达习惯
+- 结构清晰，分点说明
+
+分析内容：
+1. 整体得分情况分析
+2. 知识点掌握情况评估
+3. 错误类型分类（如概念理解错误、计算错误、答题技巧不足等）
+4. 学习建议与改进方案（结合通信原理课程特点）
+5. 复习重点推荐（基于遗忘曲线）`
+                },
+                {
+                    role: 'user',
+                    content: `学生姓名：${quizData.userName || '未知'}
+测试章节：${quizData.chapterNames || '未知'}
+测试得分：${quizData.score}分
+
+答题详情：
+${JSON.stringify(quizData.questions.map((q, i) => ({
+    '题目': q.text,
+    '学生答案': quizData.answers[i] !== undefined ? String.fromCharCode(65 + quizData.answers[i]) : '未作答',
+    '正确答案': String.fromCharCode(65 + q.correct_answer),
+    '知识点': q.knowledge_point,
+    '难度': q.difficulty
+})), null, 2)}`
+                }
+            ];
+
+            try {
+                const response = await fetch(DEEPSEEK_API_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${DEEPSEEK_API_KEY}`
+                    },
+                    body: JSON.stringify({
+                        model: 'deepseek-chat',
+                        messages: messages,
+                        temperature: 0.7,
+                        max_tokens: 2000,
+                        stream: false
+                    })
+                });
+
+                if (!response.ok) {
+                    throw new Error(`API请求失败: ${response.status} ${response.statusText}`);
+                }
+
+                const data = await response.json();
+                return data.choices[0].message.content;
+            } catch (error) {
+                console.error('生成分析报告失败:', error);
+                throw error;
+            }
+        };
+
+        createApp({
+            data() {
+                return {
+                    currentPage: 'chapter', // 'chapter' 或 'knowledge'
+                    chapters: [
+                        { id: 1, name: '第1章：绪论', completed: false },
+                        { id: 2, name: '第2章：确定信号分析', completed: false },
+                        { id: 3, name: '第3章：随机过程', completed: false },
+                        { id: 4, name: '第4章：模拟通信系统', completed: false }
+                    ],
+                    selectedChapters: [],
+                    knowledgePoints: [],
+                    selectedKnowledgePoints: [],
+                    quizQuestions: [],
+                    selectedAnswers: {},
+                    averageScore: 0,
+                    masteredKnowledgePoints: 0,
+                    reminders: [],
+                    reportContent: null
+                };
+            },
+            mounted() {
+                this.loadReminders();
+                this.loadKnowledgePoints();
+            },
+            methods: {
+                async loadReminders() {
+                    try {
+                        const response = await axios.get('http://localhost:3000/api/reminders/user1');
+                        this.reminders = response.data;
+                    } catch (error) {
+                        console.error('获取动态提醒失败:', error);
+                        this.reminders = [
+                            { id: 1, title: '提示', content: '获取学习提醒失败，请检查网络连接。' }
+                        ];
+                    }
+                },
+                async loadKnowledgePoints() {
+                    try {
+                        const response = await axios.get('http://localhost:3000/api/knowledge-points/user1');
+                        this.knowledgePoints = response.data;
+                    } catch (error) {
+                        console.error('获取知识点失败:', error);
+                        this.knowledgePoints = [
+                            { knowledge_point: '绪论', score: 80 },
+                            { knowledge_point: '调制技术', score: 60 },
+                            { knowledge_point: '信道编码', score: 70 }
+                        ];
+                    }
+                },
+                switchPage(page) {
+                    this.currentPage = page;
+                    this.selectedChapters = [];
+                    this.selectedKnowledgePoints = [];
+                    this.quizQuestions = [];
+                    this.selectedAnswers = {};
+                },
+                toggleChapter(chapterId) {
+                    const index = this.selectedChapters.indexOf(chapterId);
+                    if (index > -1) {
+                        this.selectedChapters.splice(index, 1);
+                    } else {
+                        this.selectedChapters.push(chapterId);
+                    }
+                    this.selectedAnswers = {};
+                    this.generateQuiz();
+                },
+                toggleKnowledgePoint(kpName) {
+                    const index = this.selectedKnowledgePoints.indexOf(kpName);
+                    if (index > -1) {
+                        this.selectedKnowledgePoints.splice(index, 1);
+                    } else {
+                        this.selectedKnowledgePoints.push(kpName);
+                    }
+                    this.selectedAnswers = {};
+                    this.generateQuiz();
+                },
+                getScoreClass(score) {
+                    if (score < 60) return 'low';
+                    if (score < 80) return 'medium';
+                    return 'high';
+                },
+                getSelectedChapterNames() {
+                    return this.selectedChapters
+                        .map(id => {
+                            const chapter = this.chapters.find(c => c.id === id);
+                            return chapter ? chapter.name : '';
+                        })
+                        .join(', ');
+                },
+                async generateQuiz() {
+                    // 根据当前模式生成题目
+                    if (this.currentPage === 'chapter') {
+                        await this.generateQuizByChapter();
+                    } else {
+                        await this.generateQuizByKnowledge();
+                    }
+                },
+                async generateQuizByChapter() {
+                    if (this.selectedChapters.length === 0) {
+                        this.quizQuestions = [];
+                        return;
+                    }
+
+                    // 每章节4道题
+                    const questionsPerChapter = 4;
+                    const totalQuestions = this.selectedChapters.length * questionsPerChapter;
+
+                    try {
+                        // 从数据库加载多个章节的题目，每个章节选4道
+                        const questions = [];
+                        for (const chapterId of this.selectedChapters) {
+                            const response = await axios.get(`http://localhost:3000/api/questions/${chapterId}`);
+                            const chapterQuestions = response.data;
+                            // 随机打乱并选取4道
+                            const shuffled = [...chapterQuestions].sort(() => 0.5 - Math.random());
+                            questions.push(...shuffled.slice(0, questionsPerChapter));
+                        }
+                        // 整体打乱顺序
+                        const shuffled = [...questions].sort(() => 0.5 - Math.random());
+                        this.quizQuestions = shuffled.slice(0, totalQuestions);
+                    } catch (error) {
+                        console.error('从数据库加载题目失败:', error);
+                        // 本地题库备选方案
+                        const response = await fetch('question-bank.json');
+                        const data = await response.json();
+                        
+                        // 每个章节选4道题
+                        const questions = [];
+                        for (const chapterId of this.selectedChapters) {
+                            const chapterQuestions = data.filter(q => q.chapterId === chapterId);
+                            const shuffled = [...chapterQuestions].sort(() => 0.5 - Math.random());
+                            questions.push(...shuffled.slice(0, questionsPerChapter));
+                        }
+                        // 整体打乱顺序
+                        const shuffled = [...questions].sort(() => 0.5 - Math.random());
+                        this.quizQuestions = shuffled.slice(0, totalQuestions);
+                    }
+                },
+                async generateQuizByKnowledge() {
+                    if (this.selectedKnowledgePoints.length === 0) {
+                        this.quizQuestions = [];
+                        return;
+                    }
+
+                    const questionsPerKP = 4;
+                    const totalQuestions = this.selectedKnowledgePoints.length * questionsPerKP;
+
+                    try {
+                        const response = await axios.post('http://localhost:3000/api/questions/by-knowledge', {
+                            knowledgePoints: this.selectedKnowledgePoints,
+                            count: questionsPerKP
+                        });
+                        this.quizQuestions = response.data.slice(0, totalQuestions);
+                    } catch (error) {
+                        console.error('从数据库加载题目失败:', error);
+                        // 本地题库备选方案
+                        const response = await fetch('question-bank.json');
+                        const data = await response.json();
+                        
+                        const questions = [];
+                        for (const kp of this.selectedKnowledgePoints) {
+                            const kpQuestions = data.filter(q => q.knowledge_point === kp);
+                            const shuffled = [...kpQuestions].sort(() => 0.5 - Math.random());
+                            questions.push(...shuffled.slice(0, questionsPerKP));
+                        }
+                        const shuffled = [...questions].sort(() => 0.5 - Math.random());
+                        this.quizQuestions = shuffled.slice(0, totalQuestions);
+                    }
+                },
+                selectAnswer(questionId, optIndex) {
+                    this.selectedAnswers[questionId] = optIndex;
+                },
+                async submitQuiz() {
+                    if (this.quizQuestions.length === 0) return;
+
+                    const answers = this.quizQuestions.map(question => ({
+                        questionId: question.id,
+                        userAnswer: this.selectedAnswers[question.id] || -1
+                    }));
+
+                    try {
+                        const response = await axios.post('http://localhost:3000/api/quiz/submit', {
+                            userId: 'user1',
+                            quizId: 'quiz_456',
+                            answers
+                        });
+
+                        this.averageScore = response.data.totalScore;
+                        this.masteredKnowledgePoints = response.data.correctAnswers;
+
+                        alert(`提交成功！您的得分是${this.averageScore}%`);
+                        // 更新知识点评分
+                        await this.updateKnowledgeScores();
+                        // 等待数据库更新完成
+                        await new Promise(resolve => setTimeout(resolve, 500));
+                        // 刷新动态提醒和知识点列表
+                        await this.loadKnowledgePoints();
+                        await this.loadReminders();
+                    } catch (error) {
+                        console.error('提交答案失败:', error);
+                        // 本地评分备选方案
+                        let correctAnswers = 0;
+                        this.quizQuestions.forEach((question, index) => {
+                            if (this.selectedAnswers[question.id] === question.correctAnswer) {
+                                correctAnswers++;
+                            }
+                        });
+                        this.averageScore = Math.round((correctAnswers / this.quizQuestions.length) * 100);
+                        this.masteredKnowledgePoints = correctAnswers;
+                        // 更新知识点评分（本地）
+                        await this.updateKnowledgeScores();
+                        alert(`提交成功！您的得分是${this.averageScore}%`);
+                    }
+                },
+                async updateKnowledgeScores() {
+                    // 按知识点统计答题情况
+                    const kpStats = {};
+                    this.quizQuestions.forEach(question => {
+                        const kp = question.knowledge_point;
+                        if (!kpStats[kp]) {
+                            kpStats[kp] = { correct: 0, total: 0 };
+                        }
+                        kpStats[kp].total++;
+                        if (this.selectedAnswers[question.id] === question.correct_answer) {
+                            kpStats[kp].correct++;
+                        }
+                    });
+                    
+                    // 更新每个知识点的评分
+                    for (const [kp, stats] of Object.entries(kpStats)) {
+                        try {
+                            await axios.post('http://localhost:3000/api/knowledge-points/update', {
+                                userId: 'user1',
+                                knowledgePoint: kp,
+                                correct: stats.correct,
+                                total: stats.total
+                            });
+                        } catch (error) {
+                            console.error(`更新知识点 ${kp} 评分失败:`, error);
+                        }
+                    }
+                },
+                async generateReport() {
+                    const quizData = {
+                        userId: 'user1',
+                        userName: '张绍钧', // 固定名字
+                        quizId: 'quiz_456',
+                        chapterNames: this.getSelectedChapterNames(), // 中文章节名
+                        questions: this.quizQuestions,
+                        answers: Object.values(this.selectedAnswers),
+                        correctAnswers: [0, 1, 0], // 示例正确答案
+                        score: this.averageScore
+                    };
+
+                    try {
+                        this.reportContent = '正在生成报告...';
+                        const report = await generateQuizReport(quizData);
+                        this.reportContent = report;
+                    } catch (error) {
+                        this.reportContent = `生成报告失败: ${error.message}`;
+                        console.error('生成报告失败:', error);
+                    }
+                }
+            }
+        }).mount('#app');
+    </script>
+</body>
+</html>

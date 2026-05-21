@@ -1,0 +1,19 @@
+{
+  "name": "smart-tutor-backend",
+  "version": "1.0.0",
+  "description": "智能家教系统后端API",
+  "main": "backend-server.js",
+  "scripts": {
+    "start": "node backend-server.js",
+    "dev": "nodemon backend-server.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.6",
+    "express": "^4.22.1",
+    "mysql": "^2.18.1",
+    "mysql2": "^3.22.3"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.2"
+  }
+}
